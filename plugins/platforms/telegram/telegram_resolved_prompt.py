@@ -23,8 +23,14 @@ async def edit_keeping_prompt(adapter: Any, query: Any, decision: str) -> None:
     body = getattr(query.message, "text_html", None) if query.message else None
     if isinstance(body, str) and body:
         body = body.replace(adapter._ea_deadline_line(), "")  # same escaping as text_html
+        new_text = f"{body}\n\n— {html.escape(decision)}"
+        # Ephemeral replace first when opted in: the tapper sees the decision in place, everyone
+        # else keeps the untouched prompt. A refusal or failure falls through to the shared edit.
+        from plugins.platforms.telegram.telegram_ephemeral import ephemeral_enabled, ephemeral_replace
+        if ephemeral_enabled(adapter) and await ephemeral_replace(adapter, query, new_text):
+            return
         try:
-            await query.edit_message_text(text=f"{body}\n\n— {html.escape(decision)}", parse_mode="HTML", reply_markup=None)
+            await query.edit_message_text(text=new_text, parse_mode="HTML", reply_markup=None)
             return
         except BadRequest:  # too long / unparsable: the decision-only edit below still clears the buttons
             pass

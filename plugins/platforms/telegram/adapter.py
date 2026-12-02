@@ -4472,8 +4472,9 @@ class TelegramAdapter(TelegramContactMixin, TelegramHeldInboundMixin, TelegramRe
                 await self._notify_clarify_expired(query, user_display)
                 return
             await answer_callback(query, _toast("platform.telegram.prompt.type_answer"))
-            await self._edit_html_quiet(
-                query,
+            from plugins.platforms.telegram.telegram_ephemeral import resolve_in_place
+            await resolve_in_place(
+                self, query,
                 f"❓ {query.message.text or ''}\n\n"
                 f"<i>{_html.escape(t('platform.telegram.prompt.awaiting_typed', user=user_display))}</i>")
             return

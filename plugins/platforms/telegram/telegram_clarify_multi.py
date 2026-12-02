@@ -125,5 +125,7 @@ async def resolve_clarify_choice(adapter: Any, query: Any, clarify_id: str, prom
         return
     await answer_callback(query, f"✓ {shown[:60]}")
     body = html.escape(query.message.text or "")
-    await adapter._edit_html_quiet(query, f"❓ {body}\n\n<b>{html.escape(user_display)}:</b> {html.escape(shown)}")
+    from plugins.platforms.telegram.telegram_ephemeral import resolve_in_place
+    await resolve_in_place(
+        adapter, query, f"❓ {body}\n\n<b>{html.escape(user_display)}:</b> {html.escape(shown)}")
     log_resolved(query, clarify_id, prompt, shown, user_display)

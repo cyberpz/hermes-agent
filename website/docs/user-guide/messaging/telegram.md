@@ -1256,6 +1256,16 @@ The same setting applies to sends made outside the gateway process: `hermes send
 
 CJK text (Chinese, Japanese, Korean, and rare Han extensions) stays on the legacy MarkdownV2 path by default because affected Telegram Desktop/macOS clients have rendered Bot API rich messages with overlapping CJK glyph artifacts. If you use an unaffected client and prefer native rich tables/task lists/details/math for CJK payloads, set `allow_cjk_rich_messages: true` alongside `rich_messages: true` to opt in to that client-side risk.
 
+**Ephemeral resolutions.** By default, tapping a clarify choice or an approval button edits the prompt message for everyone in the chat. With `ephemeral_replies: true`, the resolution instead replaces the message *for the user who tapped* (Telegram ephemeral replies to callback queries, Bot API 10.3+): the tap is consumed in place, the chat keeps a single message per decision, and other members keep the original prompt untouched. The replacement leaves no chat history, so Hermes keeps its own audit log of every resolution regardless. Any client/server that rejects the ephemeral parameter falls back to the legacy in-place edit automatically, per tap and then permanently for the session.
+
+```yaml
+gateway:
+  platforms:
+    telegram:
+      extra:
+        ephemeral_replies: true
+```
+
 **Link previews.** Telegram auto-generates link previews for URLs in bot messages. If you'd rather suppress those (long `/tools` output, agent reply that mentions ten links, etc.):
 
 ```yaml
