@@ -59,20 +59,26 @@ async def ephemeral_replace(adapter: Any, query: Any, html_text: str) -> bool:
     chat_id = _chat_id_of(query)
     if not callback_query_id or chat_id is None:
         return False
+    from_user = getattr(getattr(query, "from_user", None), "id", None)
+    ephemeral_params: dict[str, Any] = {
+        "callback_query_id": str(callback_query_id),
+        "replace_callback_query_message": True,
+    }
+    if from_user is not None:
+        # 10.2 required receiver_user_id alongside callback_query_id; 10.4 made it optional but
+        # servers observed silently downgrading the replace without it. Send it whenever known.
+        ephemeral_params["receiver_user_id"] = int(from_user)
     payload: dict[str, Any] = {
         "chat_id": chat_id,
         "text": html_text,
         "parse_mode": "HTML",
-        "ephemeral_message_parameters": {
-            "callback_query_id": str(callback_query_id),
-            "replace_callback_query_message": True,
-        },
+        "ephemeral_message_parameters": ephemeral_params,
     }
     disable_previews = getattr(adapter, "_disable_link_previews", False)
     if disable_previews:
         payload["link_preview_options"] = {"is_disabled": True}
     try:
-        await adapter._bot.do_api_request("sendMessage", api_kwargs=payload)
+        result = await adapter._bot.do_api_request("sendMessage", api_kwargs=payload)
     except Exception as exc:
         text = str(exc).lower()
         # Only a rejection that names the ephemeral machinery is a capability gap ("Bad Request:
@@ -89,6 +95,11 @@ async def ephemeral_replace(adapter: Any, query: Any, html_text: str) -> bool:
                 "[%s] ephemeral replace transient failure (%s) — legacy edit this tap",
                 getattr(adapter, "name", "telegram"), exc)
         return False
+    # The replacement leaves no chat history: this line is the durable audit record of the tap.
+    logger.info(
+        "[%s] ephemeral replace ok (callback %s, message %s)",
+        getattr(adapter, "name", "telegram"), callback_query_id,
+        result.get("message_id") if isinstance(result, dict) else "?")
     return True
 
 

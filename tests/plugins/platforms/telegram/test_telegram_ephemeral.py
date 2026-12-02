@@ -89,6 +89,16 @@ async def test_replace_sends_ephemeral_parameters():
 
 
 @pytest.mark.asyncio
+async def test_replace_includes_receiver_when_known():
+    adapter = _adapter({"ephemeral_replies": True})
+    query = _query()
+    query.from_user = SimpleNamespace(id=135605474)
+    assert await ephemeral_replace(adapter, query, "x") is True
+    params = adapter._bot.do_api_request.call_args.kwargs["api_kwargs"]["ephemeral_message_parameters"]
+    assert params["receiver_user_id"] == 135605474
+
+
+@pytest.mark.asyncio
 async def test_replace_without_callback_or_message_is_a_noop():
     adapter = _adapter({"ephemeral_replies": True})
     assert await ephemeral_replace(adapter, _query(callback_id=None), "x") is False
